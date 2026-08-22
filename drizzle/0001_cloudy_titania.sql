@@ -1,0 +1,2 @@
+ALTER TABLE "order_event" ADD CONSTRAINT "order_event_orderId_repair_order_id_fk" FOREIGN KEY ("orderId") REFERENCES "public"."repair_order"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "repair_order" ADD CONSTRAINT "repair_order_userId_user_id_fk" FOREIGN KEY ("userId") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;
