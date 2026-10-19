@@ -161,7 +161,16 @@ export default async function ClientOrderPage({
                     </p>
 
                     <p className="mt-1 text-3xl font-bold">
-                      {formatCurrency(order.quoteAmount)}
+                      {formatCurrency(
+                        order.quoteAmount,
+                        order.quoteCurrency
+                      )}
+                    </p>
+
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {order.quoteCurrency === "USD"
+                        ? "Presupuesto en dólares estadounidenses"
+                        : "Presupuesto en pesos argentinos"}
                     </p>
 
                     {order.quoteNotes && (
@@ -311,6 +320,16 @@ export default async function ClientOrderPage({
                   label="Estado"
                   value={order.status}
                 />
+
+                {order.quoteAmount && (
+                  <InfoItem
+                    label="Presupuesto"
+                    value={formatCurrency(
+                      order.quoteAmount,
+                      order.quoteCurrency
+                    )}
+                  />
+                )}
 
                 <InfoItem
                   label="Fecha de solicitud"

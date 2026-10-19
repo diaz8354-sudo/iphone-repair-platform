@@ -1,4 +1,11 @@
-import { pgTable, text, timestamp, boolean, serial, integer } from "drizzle-orm/pg-core"
+import {
+  pgTable,
+  text,
+  timestamp,
+  boolean,
+  serial,
+  integer,
+} from "drizzle-orm/pg-core"
 
 // --- Better Auth required tables -------------------------------------------
 // Column names are camelCase to match Better Auth's defaults. Do not rename.
@@ -9,9 +16,12 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("emailVerified").notNull().default(false),
   image: text("image"),
+
   // "client" or "technician" — controls which panel the user sees.
   role: text("role").notNull().default("client"),
+
   phone: text("phone"),
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 })
@@ -24,6 +34,7 @@ export const session = pgTable("session", {
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
   ipAddress: text("ipAddress"),
   userAgent: text("userAgent"),
+
   userId: text("userId")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
@@ -33,9 +44,11 @@ export const account = pgTable("account", {
   id: text("id").primaryKey(),
   accountId: text("accountId").notNull(),
   providerId: text("providerId").notNull(),
+
   userId: text("userId")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
+
   accessToken: text("accessToken"),
   refreshToken: text("refreshToken"),
   idToken: text("idToken"),
@@ -43,6 +56,7 @@ export const account = pgTable("account", {
   refreshTokenExpiresAt: timestamp("refreshTokenExpiresAt"),
   scope: text("scope"),
   password: text("password"),
+
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 })
@@ -57,14 +71,23 @@ export const verification = pgTable("verification", {
 })
 
 // --- App tables ------------------------------------------------------------
-// Repair orders. Scoped per client via userId; technicians see all orders.
+
+// Repair orders.
+// userId is optional because occasional customers do not have an account.
 
 export const repairOrder = pgTable("repair_order", {
   id: serial("id").primaryKey(),
-  // Owner of the request (the client). Used to scope client queries.
-  userId: text("userId")
-  .notNull()
-  .references(() => user.id, { onDelete: "cascade" }),
+
+  // Registered client owner.
+  // Null for occasional customers without an account.
+  userId: text("userId").references(() => user.id, {
+    onDelete: "cascade",
+  }),
+
+  // Public tracking code.
+  // Used by customers without an account to check their repair.
+  trackingCode: text("trackingCode").unique(),
+
   // Denormalized client contact info so the technician can see it easily.
   customerName: text("customerName").notNull(),
   customerPhone: text("customerPhone"),
@@ -87,11 +110,15 @@ export const repairOrder = pgTable("repair_order", {
   // cancelled   -> order cancelled
   status: text("status").notNull().default("requested"),
 
-  // Quote details filled by technician (amount in cents / local currency units)
-  quoteAmount: integer("quoteAmount"),
-  quoteNotes: text("quoteNotes"),
-  // none | pending | approved | rejected
-  quoteStatus: text("quoteStatus").notNull().default("none"),
+  // Quote details
+  quoteAmount: integer("quote_amount"),
+  quoteCurrency: text("quote_currency").default("ARS").notNull(),
+  quoteNotes: text("quote_notes"),
+  quoteStatus: text("quote_status").default("none").notNull(),
+
+  // Payment
+  paymentStatus: text("payment_status").default("pending").notNull(),
+  paidAt: timestamp("paid_at"),
 
   // Internal technician notes / diagnosis
   technicianNotes: text("technicianNotes"),
@@ -103,9 +130,11 @@ export const repairOrder = pgTable("repair_order", {
 // Timeline of status changes and messages for an order.
 export const orderEvent = pgTable("order_event", {
   id: serial("id").primaryKey(),
+
   orderId: integer("orderId")
-  .notNull()
-  .references(() => repairOrder.id, { onDelete: "cascade" }),
+    .notNull()
+    .references(() => repairOrder.id, { onDelete: "cascade" }),
+
   status: text("status").notNull(),
   message: text("message"),
   createdAt: timestamp("createdAt").notNull().defaultNow(),

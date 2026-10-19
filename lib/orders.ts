@@ -43,9 +43,15 @@ export const TECH_STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: "cancelled", label: "Cancelado" },
 ]
 
-export function formatCurrency(amount: number | null | undefined): string {
+export function formatCurrency(
+  amount: number | null | undefined,
+  currency: string = "ARS"
+): string {
   if (amount == null) return "—"
-  return "$" + amount.toLocaleString("es-AR")
+
+  const symbol = currency === "USD" ? "US$" : "$"
+
+  return symbol + amount.toLocaleString("es-AR")
 }
 
 export function formatDate(date: Date | string | null | undefined): string {
